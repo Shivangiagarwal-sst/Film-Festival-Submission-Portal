@@ -3,20 +3,50 @@
 Spring Boot REST API for filmmaker profiles and film entries. This implementation covers the Lab 02 brief: two persisted modules, DTO-based CRUD APIs, tag searches, and listings by owner.
 
 ## Technology
-Java 17, Spring Boot 3.4.5, Spring Web, Spring Data JPA/Hibernate, PostgreSQL, Maven, Jakarta Bean Validation.
 
-## Base package
+- Java 17
+- Spring Boot 3.4.5
+- Spring Web
+- Spring Data JPA / Hibernate
+- PostgreSQL
+- Maven
+- Jakarta Bean Validation
+
+## Base Package
+
 `edu.sst.filmfestivalsubmissionportal`
 
-## Domain model
-- **FilmmakerProfile**: generated ID, name, unique contact email, bio, and genre tags.
-- **FilmEntry**: generated ID, title, synopsis, genre/format tags, and required owner profile. One profile can own multiple entries.
-- Tags are persisted as JPA element collections. FilmEntry owner is a JPA `ManyToOne` relationship.
+## Domain Model
 
-Each resource has an entity, repository, service, REST controller, and separate CreateRequest, ReplaceRequest, PatchRequest, and Response DTOs. Controllers accept request DTOs and return response DTOs; entities are not exposed through the API.
+### FilmmakerProfile
+- Generated ID
+- Name
+- Unique contact email
+- Bio
+- Genre tags
 
-## PostgreSQL setup
-Create a database named `film_festival_portal`. Configure your local credentials using environment variables:
+### FilmEntry
+- Generated ID
+- Title
+- Synopsis
+- Genre and format tags
+- Required owner profile
+
+One filmmaker profile can own multiple film entries.
+
+Tags are persisted using JPA element collections. FilmEntry has a JPA `ManyToOne` relationship with FilmmakerProfile.
+
+Each resource has an entity, repository, service, REST controller, and separate CreateRequest, ReplaceRequest, PatchRequest, and Response DTOs.
+
+Controllers accept request DTOs and return response DTOs. Entities are not exposed directly through the API.
+
+## PostgreSQL Setup
+
+Create a PostgreSQL database named:
+
+`film_festival_portal`
+
+Configure your database connection using environment variables.
 
 ```bash
 export DB_URL=jdbc:postgresql://localhost:5432/film_festival_portal
@@ -24,91 +54,167 @@ export DB_USERNAME=your_postgres_username
 export DB_PASSWORD=your_postgres_password
 ```
 
-Defaults in `application.properties` are local development defaults; change them or set the environment variables for your machine.
+Replace the username and password with your local PostgreSQL credentials.
 
-## Run and test
+The application uses the environment variables for database configuration. Make sure your database is running before starting the application.
+
+## Run the Application
+
+Using Maven:
+
 ```bash
 mvn spring-boot:run
+```
+
+Using Maven Wrapper:
+
+```bash
+./mvnw spring-boot:run
+```
+
+The application runs on port `8080` by default.
+
+## Run Tests
+
+Using Maven:
+
+```bash
 mvn clean test
 ```
-If you have Maven Wrapper available, use `./mvnw spring-boot:run` and `./mvnw clean test`.
 
-## API endpoints
+Using Maven Wrapper:
 
-### Filmmaker profiles (`/api/profiles`)
-| HTTP | Endpoint | Method / purpose |
+```bash
+./mvnw clean test
+```
+
+## API Endpoints
+
+### Filmmaker Profiles — `/api/profiles`
+
+| HTTP Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/api/profiles` | `create` — create profile (201) |
-| GET | `/api/profiles` | `findAll` |
-| GET | `/api/profiles/{id}` | `findById` |
-| PUT | `/api/profiles/{id}` | `replace` — full replacement |
-| PATCH | `/api/profiles/{id}` | `patch` — partial update |
-| GET | `/api/profiles/search?tag=documentary` | `searchByTag` |
+| POST | `/api/profiles` | Create profile (201) |
+| GET | `/api/profiles` | Get all profiles |
+| GET | `/api/profiles/{id}` | Get profile by ID |
+| PUT | `/api/profiles/{id}` | Replace profile |
+| PATCH | `/api/profiles/{id}` | Partially update profile |
+| GET | `/api/profiles/search?tag=documentary` | Search profiles by tag |
 
-### Film entries (`/api/listings`)
-| HTTP | Endpoint | Method / purpose |
+### Film Entries — `/api/listings`
+
+| HTTP Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/api/listings` | `create` — create listing (201) |
-| GET | `/api/listings` | `findAll` |
-| GET | `/api/listings/{id}` | `findById` |
-| PUT | `/api/listings/{id}` | `replace` — full replacement |
-| PATCH | `/api/listings/{id}` | `patch` — partial update |
-| GET | `/api/listings/search?tag=short-film` | `searchByTag` |
-| GET | `/api/listings/by-owner/{ownerId}` | `findByOwnerId` |
+| POST | `/api/listings` | Create film entry (201) |
+| GET | `/api/listings` | Get all film entries |
+| GET | `/api/listings/{id}` | Get film entry by ID |
+| PUT | `/api/listings/{id}` | Replace film entry |
+| PATCH | `/api/listings/{id}` | Partially update film entry |
+| GET | `/api/listings/search?tag=short-film` | Search film entries by tag |
+| GET | `/api/listings/by-owner/{ownerId}` | Get entries by filmmaker ID |
 
-Successful reads and updates return 200. Lists/searches with no results return an empty JSON array. Tag search matches a complete tag case-insensitively and returns distinct records.
+Successful reads and updates return `200 OK`.
 
-## Sample workflow / request bodies
+Searches and lists with no results return `200 OK` with an empty JSON array.
 
-Create filmmaker Mira Sen:
-```http
-POST /api/profiles
-Content-Type: application/json
-```
+Tag search matches a complete tag case-insensitively and returns distinct records.
+
+## Sample API Workflow
+
+### 1. Create a Filmmaker Profile
+
+**POST** `/api/profiles`
+
+Content-Type: `application/json`
+
 ```json
-{"name":"Mira Sen","email":"mira@example.test","bio":"Independent documentary filmmaker","tags":["documentary"]}
+{
+  "name": "Mira Sen",
+  "email": "mira@example.test",
+  "bio": "Independent documentary filmmaker",
+  "tags": ["documentary"]
+}
 ```
 
-Create Night Market under the profile ID returned above:
-```http
-POST /api/listings
-Content-Type: application/json
-```
+The response returns the newly created profile and its generated ID.
+
+### 2. Create a Film Entry
+
+Use the profile ID returned from the previous request.
+
+**POST** `/api/listings`
+
+Content-Type: `application/json`
+
 ```json
-{"title":"Night Market","synopsis":"Short documentary about an evening market","tags":["short-film"],"ownerId":1}
+{
+  "title": "Night Market",
+  "synopsis": "Short documentary about an evening market",
+  "tags": ["short-film"],
+  "ownerId": 1
+}
 ```
 
-Then try:
+### 3. Sample Read and Search Requests
+
 ```http
+GET /api/profiles
+GET /api/profiles/1
 GET /api/profiles/search?tag=DOCUMENTARY
+
+GET /api/listings
+GET /api/listings/1
 GET /api/listings/search?tag=SHORT-FILM
 GET /api/listings/by-owner/1
-GET /api/profiles/1
-GET /api/listings/1
 ```
 
-## DTO and update decisions
+## DTO and Update Decisions
+
 - Create DTOs accept editable data but not generated IDs.
 - PUT requires the full editable resource data and preserves the existing generated ID.
-- PATCH updates supplied non-null fields only. Omitted or explicit `null` values are treated as unchanged. An empty `tags` array clears the tags. A supplied blank name/title/email/synopsis is rejected with 400.
-- Response DTOs contain the resource ID and API fields. Film entry responses include owner ID and owner name rather than exposing the JPA owner object.
+- PATCH updates supplied non-null fields only.
+- Omitted or explicit `null` values are treated as unchanged.
+- An empty `tags` array clears the tags.
+- Blank name, title, email, or synopsis values are rejected with `400 Bad Request`.
+- Response DTOs contain the resource ID and API fields.
+- Film entry responses include owner ID and owner name rather than exposing the JPA owner object.
 
-## Validation and errors
-- `201 Created`: successful create.
-- `200 OK`: successful read or update.
-- `400 Bad Request`: invalid request data or blank tag search.
-- `404 Not Found`: missing profile/listing or unknown owner.
-- `409 Conflict`: duplicate filmmaker contact email.
-- Empty list/search result: `200 OK` with `[]`.
+## Validation and Error Handling
 
-## Lab 02 verification checklist
-- [ ] Create/list/get both resource types.
-- [ ] PUT and PATCH both types; verify PATCH preserves omitted fields.
-- [ ] Search tags with mixed case and ensure complete-tag matching.
-- [ ] Search with no matches and receive `[]`.
-- [ ] Check invalid input, missing resource, and duplicate email.
-- [ ] Look up listings for an existing owner and an unknown owner.
-- [ ] Restart application and confirm data persists.
+| Status Code | Meaning |
+|---|---|
+| 201 Created | Successful resource creation |
+| 200 OK | Successful read or update |
+| 400 Bad Request | Invalid request data or blank tag search |
+| 404 Not Found | Missing profile, listing, or unknown owner |
+| 409 Conflict | Duplicate filmmaker contact email |
 
-## API request checklist
-The sample requests above and endpoint tables form a Postman-equivalent request checklist. Execute the workflow in order: create profile, create listing using returned profile ID, read/list both resources, search tags, patch one field, and query listings by owner.
+List and search requests with no matching records return `200 OK` with `[]`.
+
+## Lab 02 Verification Checklist
+
+- [ ] Create, list, and retrieve both resource types.
+- [ ] PUT and PATCH both resource types.
+- [ ] Verify PATCH preserves omitted fields.
+- [ ] Search tags using mixed case and verify complete-tag matching.
+- [ ] Search with no matches and verify the response is `[]`.
+- [ ] Test invalid input.
+- [ ] Test missing resource handling.
+- [ ] Test duplicate email handling.
+- [ ] Query listings for an existing owner and an unknown owner.
+- [ ] Restart the application and confirm data persistence.
+
+## API Request Checklist
+
+The endpoint tables and sample requests provide a Postman-equivalent API request checklist.
+
+Execute the workflow in order:
+
+1. Create a filmmaker profile.
+2. Create a film entry using the returned profile ID.
+3. Read and list both resource types.
+4. Search using tags.
+5. Replace a resource using PUT.
+6. Update selected fields using PATCH.
+7. Query film entries by owner.
+8. Verify validation and error responses.
